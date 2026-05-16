@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  whoami:
+    image: traefik/whoami
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: any
+    ports:
+      - "8000:80"

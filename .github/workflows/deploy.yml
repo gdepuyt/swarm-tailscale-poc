@@ -1,0 +1,32 @@
+name: Deploy to Docker Swarm via Tailscale
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.HOST_TAILSCALE_IP }} >> ~/.ssh/known_hosts
+
+      - name: Copy files and Deploy to Swarm
+        run: |
+          scp docker-compose.yml ${{ secrets.DEPLOY_USER }}@${{ secrets.HOST_TAILSCALE_IP }}:~/docker-compose.yml
+          ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.HOST_TAILSCALE_IP }} "docker stack deploy -c ~/docker-compose.yml poc-stack"
